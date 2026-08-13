@@ -1,0 +1,59 @@
+<resources>
+    <string name="app_name">SEVA</string>
+
+    <string name="accessibility_service_description">This service enables speech recognition for Vuzix device.</string>
+    <string-array name="language_array">
+        <item>English</item>
+        <item>Spanish</item>
+        <item>French</item>
+        <item>German</item>
+        <item>Italian</item>
+        <item>Japanese</item>
+    </string-array>
+
+    <string-array name="country_codes">
+        <item>+91</item> <!-- India -->
+        <item>+44</item> <!-- United Kingdom -->
+        <item>+1</item> <!-- United States -->
+        <item>+81</item> <!-- Japan -->
+        <item>+82</item> <!-- South Korea -->
+        <item>+86</item> <!-- China -->
+        <item>+49</item> <!-- Germany -->
+        <item>+33</item> <!-- France -->
+        <item>+39</item> <!-- Italy -->
+        <item>+7</item> <!-- Russia -->
+        <item>+61</item> <!-- Australia -->
+        <item>+55</item> <!-- Brazil -->
+        <item>+1</item> <!-- Canada -->
+        <item>+52</item> <!-- Mexico -->
+        <item>+31</item> <!-- Netherlands -->
+        <item>+64</item> <!-- New Zealand -->
+        <item>+47</item> <!-- Norway -->
+        <item>+63</item> <!-- Philippines -->
+        <item>+48</item> <!-- Poland -->
+        <item>+351</item> <!-- Portugal -->
+        <item>+65</item> <!-- Singapore -->
+        <item>+27</item> <!-- South Africa -->
+        <item>+34</item> <!-- Spain -->
+        <item>+46</item> <!-- Sweden -->
+        <item>+41</item> <!-- Switzerland -->
+        <item>+90</item> <!-- Turkey -->
+        <item>+380</item> <!-- Ukraine -->
+        <item>+971</item> <!-- United Arab Emirates -->
+        <item>+44</item> <!-- United Kingdom -->
+        <item>+598</item> <!-- Uruguay -->
+        <item>+58</item> <!-- Venezuela -->
+        <item>+84</item> <!-- Vietnam -->
+    </string-array>
+
+    <string name="language_of_tts_dropdown_hint">"Language of TTS"</string>
+    <string name="phone_number_3_hint">"Phone Number 3"</string>
+    <string name="phone_number_2_hint">"Phone Number 2"</string>
+    <string name="phone_number_1_hint">"Phone Number 1"</string>
+    <string name="name_hint">"Name"</string>
+    <string name="email_hint">"Email"</string>
+    <string name="speed_of_tts_hint">"Speed of TTS"</string>
+    <string name="api_key_hint">"API Key"</string>
+
+
+</resources>

@@ -1,0 +1,77 @@
+plugins {
+    alias(libs.plugins.androidApplication)
+    id("com.chaquo.python") version "15.0.1"
+    id "org.jetbrains.kotlin.android" version "1.9.10"
+
+}
+
+android {
+    namespace 'com.example.vuzixapp'
+    compileSdk 34
+    viewBinding {
+        enabled = true
+    }
+    defaultConfig {
+        applicationId "com.example.vuzixapp"
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        ndk
+                {
+                    abiFilters 'armeabi-v7a'
+                }
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+chaquopy{
+    defaultConfig {
+        buildPython "python"
+        //buildPython "C:/Program Files/WindowsApps/PythonSoftwareFoundation.Python.3.8_3.8.2800.0_x64__qbz5n2kfra8p0/python3.8.exe"
+        version = "3.8"
+        sourceSets {
+            getByName("main") {
+                srcDir("src/main/python")
+            }
+        }
+        pip {
+            install("twilio")
+        }
+    }
+}
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+}
+
+dependencies {
+
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.activity
+    implementation libs.constraintlayout
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+    implementation 'com.vuzix:sdk-speechrecognitionservice:1.96'
+    implementation ("com.google.zxing:core:3.4.0")
+    implementation ("com.journeyapps:zxing-android-embedded:4.2.0")
+    implementation "com.google.code.gson:gson:2.8.6"
+    implementation "com.squareup.okhttp3:logging-interceptor:4.9.2"
+    implementation 'com.google.android.gms:play-services-location:19.0.1'
+
+    implementation 'com.github.bumptech.glide:glide:4.12.0'
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.12.0'
+
+
+}

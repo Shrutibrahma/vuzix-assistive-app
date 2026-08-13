@@ -1,0 +1,705 @@
+//package com.example.vuzixapp;
+//import static com.google.zxing.integration.android.IntentIntegrator.REQUEST_CODE;
+//
+//import android.Manifest;
+//import android.bluetooth.BluetoothAdapter;
+//import android.content.ComponentName;
+//import android.content.Context;
+//import android.content.Intent;
+//import android.content.IntentFilter;
+//import android.content.SharedPreferences;
+//import android.content.pm.PackageManager;
+//import android.graphics.drawable.Drawable;
+//import android.net.ConnectivityManager;
+//import android.net.NetworkInfo;
+//import android.content.BroadcastReceiver;
+//import android.net.Uri;
+//import android.os.Build;
+//import android.os.Bundle;
+//import android.provider.Settings;
+//import android.speech.tts.TextToSpeech;
+//import android.util.Log;
+//import android.view.KeyEvent;
+//import android.view.LayoutInflater;
+//import android.view.Menu;
+//import android.view.MenuItem;
+//import android.view.View;
+//import android.view.ViewGroup;
+//import android.widget.AdapterView;
+//import android.widget.BaseAdapter;
+//import android.widget.Button;
+//import android.widget.GridView;
+//import android.widget.ImageView;
+//import android.widget.TextView;
+//import android.widget.Toast;
+//
+//import androidx.annotation.NonNull;
+//import androidx.appcompat.app.AppCompatActivity;
+//import androidx.core.app.ActivityCompat;
+//import androidx.core.content.ContextCompat;
+//
+//import com.chaquo.python.PyObject;
+//import com.chaquo.python.Python;
+//import com.chaquo.python.android.AndroidPlatform;
+//import com.example.vuzixapp.R;
+//
+//import org.json.JSONException;
+//import org.json.JSONObject;
+//import org.vosk.LibVosk;
+//import org.vosk.LogLevel;
+//import org.vosk.Model;
+//import org.vosk.Recognizer;
+//import org.vosk.android.RecognitionListener;
+//import org.vosk.android.SpeechService;
+//import org.vosk.android.StorageService;
+//
+//import java.io.FileInputStream;
+//import java.io.IOException;
+//import java.nio.charset.StandardCharsets;
+//import java.util.ArrayList;
+//import java.util.Arrays;
+//import java.util.List;
+//import java.util.Locale;
+//
+//import okhttp3.MediaType;
+//import okhttp3.OkHttpClient;
+//import okhttp3.Request;
+//import okhttp3.RequestBody;
+//import okhttp3.Response;
+//import android.content.Intent;
+//import android.content.IntentFilter;
+//import android.os.BatteryManager;
+//
+//import com.example.vuzixapp.databinding.ActivityMainBinding;
+//
+//import com.vuzix.sdk.speechrecognitionservice.VuzixSpeechClient;
+//public class MainActivity extends AppCompatActivity{
+//    private VuzixSpeechClient vuzixSpeechClient;
+//    private static final int REQUEST_CODE_PERMISSIONS = 10;
+//    private static final String[] REQUIRED_PERMISSIONS = new String[]{Manifest.permission.BLUETOOTH, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.INTERNET};
+//    private static final int PERMISSIONS_REQUEST_RECORD_AUDIO = 1;
+//    private static String name;
+//    List<String> desiredApps = Arrays.asList("Scene Recognition", "Text Reader", "Face Recognition", "Currency Detector", "Object Detection", "Chat","Video Call","SOS");
+//    List<AppInfo> appInfos = new ArrayList<>();
+//    private TextToSpeech textToSpeech;
+//    private SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener;
+//    private float speed;
+//    public String phone1;
+//    public String phone2;
+//    private String LanguageOfTTS = "en-US";
+//    public static final String FALL_DETECTED_ACTION = "com.example.fall.FALL_DETECTED";
+//    public static final String FALL_RESOLVED_ACTION = "com.example.fall.FALL_RESOLVED";
+//    public static final String FALL_RESET_ACTION = "com.example.fall.FALL_RESET";
+//    private ActivityMainBinding binding;
+//    private Button imFineButton;
+//    private BroadcastReceiver fallDetectedReceiver = new BroadcastReceiver() {
+//        @Override
+//        public void onReceive(Context context, Intent intent) {
+//            if (intent != null) {
+//                switch (intent.getAction()) {
+//                    case FALL_DETECTED_ACTION:
+//                        handleFallDetected();
+//                        break;
+//                    case FALL_RESET_ACTION:
+//                        handleFallReset();
+//                        break;
+//                    case "com.example.fall.IM_FINE":
+//                        imFineButton.performClick();
+//                        break;
+//                }
+//            }
+//        }
+//    };
+//    public MainActivity() {
+//    }
+//    @Override
+//    protected void onNewIntent(Intent intent) {
+//        super.onNewIntent(intent);
+//        setIntent(intent);
+//        handleIntent(intent);
+//    }
+//    private void handleFallDetected() {
+//        Log.d("MainActivity", "FALL_DETECTED_ACTION received");
+//        imFineButton.setVisibility(View.VISIBLE);
+//
+//    }
+//    private void handleFallReset() {
+//        Log.d("MainActivity", "FALL_RESET_ACTION received");
+//        imFineButton.setVisibility(View.GONE);
+//
+//    }
+//    private void handleIntent(Intent intent) {
+//        if (intent != null) {
+//            switch (intent.getAction()) {
+//                case FALL_DETECTED_ACTION:
+//                    handleFallDetected();
+//                    break;
+//                case FALL_RESET_ACTION:
+//                    handleFallReset();
+//                    break;
+//            }
+//        }
+//    }
+//    @Override
+//    protected void onCreate(Bundle savedInstanceState) {
+//        super.onCreate(savedInstanceState);
+//        setContentView(R.layout.activity_main);
+//        // Initialize Python
+//        if (!Python.isStarted()) {
+//            Python.start(new AndroidPlatform(this));
+//        }
+//
+//        setupTextToSpeech();
+//        initializeAppInfos();
+//        loadDataFromSettingsFile();
+////        SharedPreferences sharedPreferences = getSharedPreferences("MySharedPref", MODE_PRIVATE);
+////        name = sharedPreferences.getString("name", "Vuzix User");
+////        Log.d("Vuzix App", "onCreate: " + name);
+////        speed = Float.parseFloat(sharedPreferences.getString("speedOfTTS", "1.0"));
+//        textToSpeech.setSpeechRate(speed);
+//
+//        GridView gridView = findViewById(R.id.grid_view);
+//        AppAdapter appAdapter = new AppAdapter(this, appInfos);
+//        gridView.setAdapter(appAdapter);
+//        gridView.setOnItemClickListener(this::onGridViewClicked);
+//
+//        try {
+//            vuzixSpeechClient = new VuzixSpeechClient(this);
+//            vuzixSpeechClient.insertKeycodePhrase("describe scene", KeyEvent.KEYCODE_B);
+//            vuzixSpeechClient.insertKeycodePhrase("Scene Recognition", KeyEvent.KEYCODE_B);
+//            vuzixSpeechClient.insertKeycodePhrase("read text", KeyEvent.KEYCODE_C);
+//            vuzixSpeechClient.insertKeycodePhrase("Text Reader", KeyEvent.KEYCODE_C);
+//            vuzixSpeechClient.insertKeycodePhrase("recognize faces", KeyEvent.KEYCODE_D);
+//            vuzixSpeechClient.insertKeycodePhrase("Face Recognition", KeyEvent.KEYCODE_D);
+//            vuzixSpeechClient.insertKeycodePhrase("detect currency", KeyEvent.KEYCODE_E);
+//            vuzixSpeechClient.insertKeycodePhrase("Currency Detector", KeyEvent.KEYCODE_E);
+//            vuzixSpeechClient.insertKeycodePhrase("detect objects", KeyEvent.KEYCODE_F);
+//            vuzixSpeechClient.insertKeycodePhrase("Object Detection", KeyEvent.KEYCODE_F);
+//            vuzixSpeechClient.insertKeycodePhrase("find distance", KeyEvent.KEYCODE_F);
+//            vuzixSpeechClient.insertKeycodePhrase("GPT", KeyEvent.KEYCODE_G);
+//            vuzixSpeechClient.insertKeycodePhrase("Chat", KeyEvent.KEYCODE_G);
+//            vuzixSpeechClient.insertKeycodePhrase("Lets Chat", KeyEvent.KEYCODE_G);
+//            vuzixSpeechClient.insertKeycodePhrase("Talk to me", KeyEvent.KEYCODE_G);
+//            vuzixSpeechClient.insertWakeWordPhrase("hello iraa");
+//            vuzixSpeechClient.insertWakeWordPhrase("hello seva");
+//            vuzixSpeechClient.insertKeycodePhrase("repeat", KeyEvent.KEYCODE_H);
+//            vuzixSpeechClient.deletePhrase("Okay");
+//            vuzixSpeechClient.deletePhrase("Open");
+//            vuzixSpeechClient.deletePhrase("Hello Vuzix");
+//            vuzixSpeechClient.deletePhrase("Hello Blade");
+//            vuzixSpeechClient.insertKeycodePhrase("pause", KeyEvent.KEYCODE_I);
+//            vuzixSpeechClient.insertKeycodePhrase("stop", KeyEvent.KEYCODE_I);
+//            vuzixSpeechClient.insertWakeWordPhrase("hello ira");
+//            vuzixSpeechClient.insertWakeWordPhrase("hello airaa");
+//            vuzixSpeechClient.insertWakeWordPhrase("hello aira");
+//            vuzixSpeechClient.insertWakeWordPhrase("hello iraa");
+//            vuzixSpeechClient.insertKeycodePhrase("GPT", KeyEvent.KEYCODE_Z);
+//            vuzixSpeechClient.insertKeycodePhrase("Configuration", KeyEvent.KEYCODE_V);
+//            vuzixSpeechClient.insertKeycodePhrase("Open Configuration", KeyEvent.KEYCODE_V);
+//            vuzixSpeechClient.insertKeycodePhrase("Video Call", KeyEvent.KEYCODE_X);
+//            vuzixSpeechClient.insertKeycodePhrase("Start Video Call", KeyEvent.KEYCODE_X);
+//            vuzixSpeechClient.insertKeycodePhrase("Start Call", KeyEvent.KEYCODE_X);
+//            vuzixSpeechClient.insertKeycodePhrase("SOS", KeyEvent.KEYCODE_S);
+//            vuzixSpeechClient.insertKeycodePhrase("Help", KeyEvent.KEYCODE_S);
+//            vuzixSpeechClient.insertKeycodePhrase("Emergency", KeyEvent.KEYCODE_S);
+//            vuzixSpeechClient.insertKeycodePhrase("Call for Help", KeyEvent.KEYCODE_S);
+//            vuzixSpeechClient.insertKeycodePhrase("Call SOS", KeyEvent.KEYCODE_S);
+//            vuzixSpeechClient.insertKeycodePhrase("System Settings", KeyEvent.KEYCODE_T);
+//            vuzixSpeechClient.insertKeycodePhrase("Settings", KeyEvent.KEYCODE_T);
+//            vuzixSpeechClient.insertKeycodePhrase("Open Settings", KeyEvent.KEYCODE_T);
+//            vuzixSpeechClient.insertKeycodePhrase("Open System Settings", KeyEvent.KEYCODE_T);
+//            vuzixSpeechClient.insertKeycodePhrase("I am fine", KeyEvent.KEYCODE_M);
+//            vuzixSpeechClient.insertKeycodePhrase("I am okay", KeyEvent.KEYCODE_M);
+//            vuzixSpeechClient.insertKeycodePhrase("I am good", KeyEvent.KEYCODE_M);
+//            vuzixSpeechClient.insertKeycodePhrase("I am fine now", KeyEvent.KEYCODE_M);
+//            vuzixSpeechClient.insertKeycodePhrase("I am okay now", KeyEvent.KEYCODE_M);
+//            vuzixSpeechClient.insertKeycodePhrase("Battery", KeyEvent.KEYCODE_N);
+//            vuzixSpeechClient.insertKeycodePhrase("Battery Percentage", KeyEvent.KEYCODE_N);
+//            vuzixSpeechClient.insertKeycodePhrase("Battery Status", KeyEvent.KEYCODE_N);
+//            vuzixSpeechClient.insertKeycodePhrase("Where am I", KeyEvent.KEYCODE_W);
+//            vuzixSpeechClient.insertKeycodePhrase("which app am i in", KeyEvent.KEYCODE_W);
+//            vuzixSpeechClient.insertKeycodePhrase("What is this app", KeyEvent.KEYCODE_W);
+//
+//
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
+//        int permissionCheck = ContextCompat.checkSelfPermission(getApplicationContext(), Manifest.permission.RECORD_AUDIO);
+//        if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
+//            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSIONS_REQUEST_RECORD_AUDIO);
+//        }
+//
+//        startFallDetectionService();
+//        setupUI();
+//        setupBroadcastReceiver();
+//        handleIntent(getIntent());
+//
+//        checkOverlayPermission();
+//    }
+//    private void setupUI() {
+//        imFineButton = findViewById(R.id.imFineButton);
+//        imFineButton.setOnClickListener(v -> {
+//
+//            imFineButton.setVisibility(View.GONE);
+//            Intent intent = new Intent(FALL_RESOLVED_ACTION);
+//            sendBroadcast(intent);
+//        });
+//    }
+//    private void setupBroadcastReceiver() {
+//        IntentFilter filter = new IntentFilter();
+//        filter.addAction(FALL_DETECTED_ACTION);
+//        filter.addAction(FALL_RESET_ACTION);
+//        filter.addAction("com.example.fall.IM_FINE");
+//        registerReceiver(fallDetectedReceiver, filter);
+//    }
+//    private void checkOverlayPermission() {
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+//            if (!Settings.canDrawOverlays(this)) {
+//                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+//                startActivityForResult(intent, REQUEST_CODE);
+//            }
+//        }
+//    }
+//    @Override
+//    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+//        super.onActivityResult(requestCode, resultCode, data);
+//        if (requestCode == REQUEST_CODE) {
+//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+//                if (!Settings.canDrawOverlays(this)) {
+//                    Toast.makeText(this, "Permission not granted", Toast.LENGTH_SHORT).show();
+//                }
+//            }
+//        }
+//    }
+//    private void loadDataFromSettingsFile() {
+//        try {
+//            String filename = "settings.json";
+//            FileInputStream inputStream = openFileInput(filename);
+//            int size = inputStream.available();
+//            byte[] buffer = new byte[size];
+//            inputStream.read(buffer);
+//            inputStream.close();
+//            String json = new String(buffer, StandardCharsets.UTF_8);
+//
+//            JSONObject jsonObject = new JSONObject(json);
+//            name = jsonObject.optString("name", "Vuzix User");
+//            speed = Float.parseFloat(jsonObject.optString("speedOfTTS", "1.0"));
+//            phone1 = jsonObject.optString("phoneNumber1", "1234567890");
+//            phone2 = jsonObject.optString("phoneNumber2", "1234567890");
+//            LanguageOfTTS = jsonObject.optString("languageOfTTS", "English");
+//            //convert the language of tts so we can send it to text to speech engine
+//            switch (LanguageOfTTS) {
+//                case "English":
+//                    LanguageOfTTS = "en-US";
+//                    break;
+//                case "French":
+//                    LanguageOfTTS = "fr-FR";
+//                    break;
+//                case "Spanish":
+//                    LanguageOfTTS = "ES";
+//                    break;
+//                case "German":
+//                    LanguageOfTTS = "DE";
+//                    break;
+//                case "Italian":
+//                    LanguageOfTTS = "IT";
+//                    break;
+//                case "Japanese":
+//                    LanguageOfTTS = "JP";
+//                    break;
+//                case "Korean":
+//                    LanguageOfTTS = "KO";
+//                    break;
+//                case "Chinese":
+//                    LanguageOfTTS = "ZH";
+//                    break;
+//            }
+//
+//            Log.d("Vuzix App", "onCreate: " + name);
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
+//    }
+//    @Override
+//    protected void onResume() {
+//        super.onResume();
+//        loadDataFromSettingsFile();
+//    }
+//    @Override
+//    public void onBackPressed() {}
+//    private void refreshData() {
+//        SharedPreferences sharedPreferences = getSharedPreferences("MySharedPref", MODE_PRIVATE);
+//        name = sharedPreferences.getString("name", "Vuzix User");
+//        speed = Float.parseFloat(sharedPreferences.getString("speedOfTTS", "1.0"));
+//        textToSpeech.setSpeechRate(speed);
+//    }
+//    @Override
+//    public boolean onKeyDown(int keyCode, KeyEvent event) {
+//        if (keyCode == KeyEvent.KEYCODE_B) {
+//            launchApp("Scene Recognition");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_C) {
+//            launchApp("Text Reader");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_D) {
+//            launchApp("Face Recognition");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_E) {
+//            launchApp("Currency Detector");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_F) {
+//            launchApp("Object Detection");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_G) {
+//            launchApp("Chat");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_H) {
+//            textToSpeech.speak("The apps present on device are: " + String.join(", ", desiredApps), TextToSpeech.QUEUE_FLUSH, null, "APPS_LIST");
+//            return true;
+//        } else if (keyCode== KeyEvent.KEYCODE_I) {
+//            textToSpeech.stop();
+//            return true;
+//        } else if (keyCode==KeyEvent.KEYCODE_V) {
+//            Intent intent = new Intent(this, SettingsActivity.class);
+//            startActivity(intent);
+//            return true;
+//        } else if(keyCode == KeyEvent.KEYCODE_X){
+//            launchApp("Video Call");
+//            return true;
+//
+//        } else if (keyCode == KeyEvent.KEYCODE_S) {
+////            Intent intent = new Intent(Intent.ACTION_CALL);
+////            intent.setData(Uri.parse("tel:" + phone1));
+////            startActivity(intent);
+//            Toast.makeText(this, "SOS", Toast.LENGTH_SHORT).show();
+//            Python py = Python.getInstance();
+//            PyObject pyf = py.getModule("soscall");
+//            pyf.callAttr("call", phone1, phone2);
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_T) {
+//            Intent intent = new Intent(android.provider.Settings.ACTION_SETTINGS);
+//            startActivity(intent);
+//            return true;
+//        }
+//        else if (keyCode == KeyEvent.KEYCODE_M) {
+//            imFineButton.performClick();
+//            return true;
+//        }else if (keyCode == KeyEvent.KEYCODE_N) {
+//            int batteryPercentage = getBatteryPercentage(this);
+//            textToSpeech.speak("Battery percentage is " + batteryPercentage + " percent", TextToSpeech.QUEUE_FLUSH, null, "BATTERY_PERCENTAGE");
+//            return true;
+//        } else if (keyCode == KeyEvent.KEYCODE_W) {
+//            textToSpeech.speak("You are in the main app", TextToSpeech.QUEUE_FLUSH, null, "APP_NAME");
+//            return true;
+//        }
+//
+//        return super.onKeyDown(keyCode, event);
+//    }
+//    @Override
+//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+//        if (requestCode == REQUEST_CODE_PERMISSIONS) {
+//            if (allPermissionsGranted()) {
+//                setupTextToSpeech();
+//            } else {
+//                finish();
+//            }
+//        }
+//    }
+//    private boolean allPermissionsGranted() {
+//        for (String permission : REQUIRED_PERMISSIONS) {
+//            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+//                return false;
+//            }
+//        }
+//        return true;
+//    }
+//    @Override
+//    public void onDestroy() {
+//        super.onDestroy();
+//        textToSpeech.speak("closing seva", TextToSpeech.QUEUE_FLUSH, null, "BACK_HOME");
+//        if (textToSpeech != null) {
+//            try {
+//                Thread.sleep(2000);
+//            } catch (InterruptedException e) {
+//                throw new RuntimeException(e);
+//            }
+//            textToSpeech.shutdown();
+//        }
+//        unregisterReceiver(fallDetectedReceiver);
+//        SharedPreferences sharedPreferences = getSharedPreferences("MySharedPref", MODE_PRIVATE);
+//        sharedPreferences.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
+//    }
+//    private void setupTextToSpeech() {
+//        textToSpeech = new TextToSpeech(this, status -> {
+//            if (status != TextToSpeech.ERROR) {
+//                textToSpeech.setLanguage(Locale.forLanguageTag(LanguageOfTTS));
+//                textToSpeech.speak("Welcome to SEVA app, " + name + ". Please select an app to start.", TextToSpeech.QUEUE_FLUSH, null, "WELCOME_MSG");
+//                textToSpeech.speak("The apps present on device are: " + String.join(", ", desiredApps), TextToSpeech.QUEUE_ADD, null, "APPS_LIST");
+//                if (!isInternetAvailable()) {
+//                    textToSpeech.speak("There is no internet connection to chat", TextToSpeech.QUEUE_ADD, null, "NO_INTERNET");
+//                }
+//            } else {
+//                Log.d("Vuzix App", "Text to speech initialization failed");
+//            }
+//        });
+//    }
+//    private boolean isInternetAvailable() {
+//        ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+//        NetworkInfo activeNetworkInfo = connectivityManager.getActiveNetworkInfo();
+//        return activeNetworkInfo != null && activeNetworkInfo.isConnected();
+//    }
+//    private void initializeAppInfos() {
+//        for (String appName : desiredApps) {
+//            int iconResId = getIconResource(appName);
+//            Drawable icon = ContextCompat.getDrawable(this, iconResId);
+//            appInfos.add(new AppInfo(appName, icon));
+//        }
+//    }
+//    private int getIconResource(String appName) {
+//        switch (appName) {
+//            case "Scene Recognition":
+//                return R.drawable.ic_scene_recognition;
+//            case "Text Reader":
+//                return R.drawable.ic_text_reader;
+//            case "Face Recognition":
+//                return R.drawable.ic_face_recognition;
+//            case "Currency Detector":
+//                return R.drawable.ic_currency_detector;
+//            case "Object Detection":
+//                return R.drawable.ic_object_detection;
+//            case "Chat":
+//                return R.drawable.chat;
+//            case "Video Call":
+//                return R.drawable.vela;
+//            case "SOS":
+//                return R.drawable.sos;
+//            default:
+//                return R.drawable.ic_default_icon;
+//        }
+//    }
+//    public void onGridViewClicked(AdapterView<?> parent, View view, int position, long id) {
+//        AppInfo appInfo = (AppInfo) parent.getItemAtPosition(position);
+//        textToSpeech.speak("Ok " + name + " Opening " + appInfo.getName(), TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//        launchApp(appInfo.getName());
+//    }
+//    private void launchApp(String appName){
+//        switch (appName) {
+//            case "Scene Recognition": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                try {
+//                    Intent launchIntent = new Intent();
+//                    launchIntent.setComponent(new ComponentName("com.example.scenerecognition", "com.example.scenerecognition.MainActivity"));
+//                    startActivity(launchIntent);
+//                } catch (Exception e) {
+//                    Log.e("MainActivity", "Failed to start SceneRecognitionActivity", e);
+//                    Toast.makeText(MainActivity.this, "Failed to start Scene Recognition", Toast.LENGTH_SHORT).show();
+//                }
+//                break;
+//            }
+//            case "Text Reader": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                try {
+//                    Intent launchIntent = new Intent();
+//                    launchIntent.setComponent(new ComponentName("com.example.textreader", "com.example.textreader.MainActivity"));
+//                    startActivity(launchIntent);
+//                } catch (Exception e) {
+//                    Log.e("MainActivity", "Failed to start Text Reader", e);
+//                    Toast.makeText(MainActivity.this, "Failed to start Text Reader", Toast.LENGTH_SHORT).show();
+//                }
+//                break;
+//            }
+//            case "Face Recognition": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                try {
+//                    Intent launchIntent = new Intent();
+//                    try {
+//                        launchIntent.setComponent(new ComponentName("org.tensorflow.lite.examples.facerecognition", "org.tensorflow.lite.examples.facerecognition.SplashActivity"));
+//                        startActivity(launchIntent);
+//                        break;
+//                    } catch (Exception e) {
+//                        Log.d("Vuzix App", "launchApp: " + e.getMessage());
+//                    }
+//                    launchIntent.setComponent(new ComponentName("org.tensorflow.lite.examples.facerecognition", "org.tensorflow.lite.examples.facerecognition.LockActivity"));
+//                    startActivity(launchIntent);
+//                } catch (Exception e) {
+//                    Log.e("MainActivity", "Failed to start FaceRecognitionActivity", e);
+//                    Toast.makeText(MainActivity.this, "Failed to start Face Recognition", Toast.LENGTH_SHORT).show();
+//                }
+//                break;
+//            }
+//            case "Currency Detector": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                Intent launchIntent = new Intent();
+//                    try {
+//                        launchIntent.setComponent(new ComponentName("com.example.currency", "com.example.currency.MainActivity"));
+//
+//                        startActivity(launchIntent);
+//                        break;
+//                    } catch (Exception e) {
+//                        Log.d("Vuzix App", "launchApp: " + e.getMessage());
+//                        Toast.makeText(MainActivity.this, "Failed to start Currency Detector", Toast.LENGTH_SHORT).show();
+//                    }
+//                break;
+//            }
+//            case "Object Detection": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                    Intent launchIntent = new Intent();
+//                    try {
+//                        launchIntent.setComponent(new ComponentName("com.purview.objectdetection", "com.purview.objectdetection.MainActivity"));
+//
+//                        startActivity(launchIntent);
+//                        break;
+//                    } catch (Exception e) {
+//                        Log.d("Vuzix App", "launchApp: " + e.getMessage());
+//                        Toast.makeText(MainActivity.this, "Failed to start Object Detection", Toast.LENGTH_SHORT).show();
+//                    }
+//                break;
+//            }
+//            case "Chat": {
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                try {
+//                    Intent launchIntent = new Intent();
+//                    launchIntent.setComponent(new ComponentName("com.example.chatgpt", "com.example.chatgpt.MainActivity"));
+//                    startActivity(launchIntent);
+//                } catch (Exception e) {
+//                    Log.e("MainActivity", "Failed to start Chat", e);
+//                    Toast.makeText(MainActivity.this, "Failed to start Chat", Toast.LENGTH_SHORT).show();
+//                }
+//                break;
+//            }
+//            case "Video Call":{
+//                textToSpeech.speak("ok " + name + " Opening " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                Intent launchIntent = new Intent();
+//                try{
+//                    launchIntent.setComponent(new ComponentName("com.example.veye", "com.example.veye.SplashActivity"));
+//                    startActivity(launchIntent);
+//                    break;
+//                } catch (Exception e) {
+//                    Log.d("Vuzix App", "launchApp: " + e.getMessage());
+//                    Toast.makeText(MainActivity.this, "Failed to start Video Call", Toast.LENGTH_SHORT).show();
+//                }
+//            }case "SOS":{
+//                try {
+//                    textToSpeech.speak("ok " + name + " Initiating " + appName, TextToSpeech.QUEUE_FLUSH, null, "STARTING_APP");
+//                    Python py = Python.getInstance();
+//                    PyObject pyf = py.getModule("soscall");
+//                    pyf.callAttr("call", phone1, phone2);
+//                } catch (Exception e) {
+//                    Log.e("MainActivity", "Failed to start SOS", e);
+//                    Toast.makeText(MainActivity.this, "Failed to start SOS", Toast.LENGTH_SHORT).show();
+//                }
+//                break;
+//            }
+//        }
+//    }
+////        public static String getDeviceName(Context context){
+//////        BluetoothAdapter myDevice = BluetoothAdapter.getDefaultAdapter();
+//////        Log.d("Vuzix App", "getDeviceName from vuzix app: " + myDevice.getName());
+//////        return myDevice != null ? myDevice.getName() : "Vuzix User";
+////            SharedPreferences sharedPreferences = context.getSharedPreferences("MySharedPref", MODE_PRIVATE);
+////            Log.d("Vuzix App", "getDeviceName: " + sharedPreferences.toString());
+////            name = sharedPreferences.getString("name", "Vuzix User");
+////            return name;
+////
+////    }
+//    private void startFallDetectionService() {
+//        Intent intent = new Intent(this, FallDetectionService.class);
+//        ContextCompat.startForegroundService(this, intent);
+//    }
+//    @Override
+//    public boolean onCreateOptionsMenu(Menu menu) {
+//        getMenuInflater().inflate(R.menu.menu_main, menu);
+//        return true;
+//    }
+//    @Override
+//    public boolean onOptionsItemSelected(MenuItem item) {
+//    // Handle action bar item clicks here. The action bar will
+//    // automatically handle clicks on the Home/Up button, so long
+//    // as you specify a parent activity in AndroidManifest.xml.
+//    int id = item.getItemId();
+//    if (id == R.id.action_config) {
+//        Intent intent = new Intent(this, SettingsActivity.class);
+//        startActivity(intent);
+//        Log.d("Vuzix App", "onOptionsItemSelected: Settings clicked");
+//        return true;
+//    }
+//    if(id==R.id.action_settings){
+//        Intent intent = new Intent(android.provider.Settings.ACTION_SETTINGS);
+//        startActivity(intent);
+//        return true;
+//    }
+//    if(id==R.id.action_battery){
+//        int batteryPercentage = getBatteryPercentage(this);
+//        textToSpeech.speak("Battery percentage is " + batteryPercentage + " percent", TextToSpeech.QUEUE_FLUSH, null, "BATTERY_PERCENTAGE");
+//        return true;
+//    }
+//    return super.onOptionsItemSelected(item);
+//    }
+//
+//    public int getBatteryPercentage(Context context) {
+//        IntentFilter ifilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+//        Intent batteryStatus = context.registerReceiver(null, ifilter);
+//
+//        int level = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+//        int scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+//
+//        float batteryPct = level / (float) scale;
+//
+//        return (int) (batteryPct * 100);
+//    }
+//
+//}
+//class AppInfo {
+//    private String name;
+//    private Drawable icon;
+//
+//    AppInfo(String name, Drawable icon) {
+//        this.name = name;
+//        this.icon = icon;
+//    }
+//
+//    String getName() {
+//        return name;
+//    }
+//
+//    Drawable getIcon() {
+//        return icon;
+//    }
+//}
+//
+//class AppAdapter extends BaseAdapter {
+//    private Context context;
+//    private List<AppInfo> appInfos;
+//
+//    AppAdapter(Context context, List<AppInfo> appInfos) {
+//        this.context = context;
+//        this.appInfos = appInfos;
+//    }
+//
+//    @Override
+//    public int getCount() { return appInfos.size(); }
+//
+//    @Override
+//    public Object getItem(int position) { return appInfos.get(position); }
+//
+//    @Override
+//    public long getItemId(int position) { return position; }
+//
+//    @Override
+//    public View getView(int position, View convertView, ViewGroup parent) {
+//        if (convertView == null) {
+//            convertView = LayoutInflater.from(context).inflate(R.layout.grid_item, parent, false);
+//        }
+//        ImageView icon = convertView.findViewById(R.id.app_icon);
+//        TextView name = convertView.findViewById(R.id.app_name);
+//
+//        AppInfo appInfo = appInfos.get(position);
+//        icon.setImageDrawable(appInfo.getIcon());
+//        name.setText(appInfo.getName());
+//
+//        return convertView;
+//    }
+//
+//}
